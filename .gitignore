@@ -1,0 +1,13 @@
+# Build output
+target/
+
+# IntelliJ
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Secrets (never commit)
+.env
