@@ -1,0 +1,15 @@
+server:
+  port: 8081                 # each service gets its own port
+
+spring:
+  application:
+    name: order-service      # used later by Eureka to identify this service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info # expose only what we need (security)
+  endpoint:
+    health:
+      show-details: always   # shows DB/Kafka status once we add them
