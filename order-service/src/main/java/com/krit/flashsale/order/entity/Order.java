@@ -71,4 +71,11 @@ public class Order {
         order.status = OrderStatus.PENDING;
         return order;
     }
+
+    // Used for idempotency: does a replayed request carry the same data?
+    public boolean matches(Long userId, String productCode, Integer quantity) {
+        return this.userId.equals(userId)
+                && this.productCode.equals(productCode)
+                && this.quantity.equals(quantity);
+    }
 }
