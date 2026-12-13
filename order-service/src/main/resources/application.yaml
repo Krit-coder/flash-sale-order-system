@@ -5,6 +5,23 @@ spring:
   application:
     name: order-service      # used later by Eureka to identify this service
 
+  datasource:
+    url: jdbc:mysql://localhost:3307/order_db
+    username: ${DB_USERNAME:flashsale}
+    password: ${DB_PASSWORD:flashsale_dev_pass}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
 management:
   endpoints:
     web:
