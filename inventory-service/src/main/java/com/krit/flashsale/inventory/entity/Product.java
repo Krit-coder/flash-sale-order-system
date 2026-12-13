@@ -59,4 +59,15 @@ public class Product {
         }
         this.availableQty += quantity;
     }
+
+    public void reserve(int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Reserve quantity must be positive");
+        }
+        if (availableQty < quantity) {
+            throw new IllegalStateException("Insufficient stock for " + productCode);
+        }
+        this.availableQty -= quantity;
+        this.reservedQty += quantity;
+    }
 }

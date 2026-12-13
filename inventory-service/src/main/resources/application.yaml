@@ -9,6 +9,8 @@ spring:
     url: jdbc:mysql://localhost:3307/inventory_db     # its OWN database
     username: ${DB_USERNAME:flashsale}
     password: ${DB_PASSWORD:flashsale_dev_pass}
+    hikari:
+      maximum-pool-size: 20   # default is 10
 
   jpa:
     open-in-view: false
@@ -30,3 +32,9 @@ management:
   endpoint:
     health:
       show-details: always
+
+inventory:
+  reservation:
+    strategy: ATOMIC          # used by the real Saga flow (Phase 7)
+  dev-tools:
+    enabled: true             # turns on /api/dev/** endpoints (local only)
