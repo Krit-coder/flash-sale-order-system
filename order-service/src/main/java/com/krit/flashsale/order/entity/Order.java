@@ -72,6 +72,28 @@ public class Order {
         return order;
     }
 
+    // StockReserved: inventory held the stock and told us the price
+    public void markStockReserved(BigDecimal unitPrice, BigDecimal totalAmount) {
+        requireStatus(OrderStatus.PENDING);
+        this.unitPrice = unitPrice;
+        this.totalAmount = totalAmount;
+        this.status = OrderStatus.AWAITING_PAYMENT;
+    }
+
+    // StockReservationFailed: sold out or unknown product
+    public void reject(String reason) {
+        requireStatus(OrderStatus.PENDING);
+        this.failureReason = reason;
+        this.status = OrderStatus.REJECTED;
+    }
+
+    private void requireStatus(OrderStatus expected) {
+        if (this.status != expected) {
+            throw new IllegalStateException(
+                    "Order " + id + " is " + status + ", expected " + expected);
+        }
+    }
+
     // Used for idempotency: does a replayed request carry the same data?
     public boolean matches(Long userId, String productCode, Integer quantity) {
         return this.userId.equals(userId)

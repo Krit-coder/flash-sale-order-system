@@ -36,6 +36,13 @@ spring:
         request.timeout.ms: 5000
         delivery.timeout.ms: 10000
 
+    consumer:
+      group-id: order-service
+      auto-offset-reset: earliest
+    listener:
+      ack-mode: record
+      concurrency: 3
+
 outbox:
   poll-interval-ms: 200
 
