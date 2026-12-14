@@ -13,6 +13,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.krit.flashsale.order.config.KafkaTopics;
+import com.krit.flashsale.order.event.OrderCreatedEvent;
+import com.krit.flashsale.order.outbox.OutboxService;
+import org.springframework.transaction.support.TransactionTemplate;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -27,6 +32,8 @@ public class OrderService {
     private static final DateTimeFormatter ORDER_DATE = DateTimeFormatter.BASIC_ISO_DATE; // yyyyMMdd
 
     private final OrderRepository orderRepository;
+    private final TransactionTemplate transactionTemplate;
+    private final OutboxService outboxService;
 
     public OrderPlacementResult placeOrder(CreateOrderRequest request, String idempotencyKey) {
 
@@ -46,16 +53,22 @@ public class OrderService {
         );
 
         try {
-            // saveAndFlush = INSERT right now, so a duplicate key fails HERE
-            Order saved = orderRepository.saveAndFlush(order);
+            // ONE transaction: the order row AND its outbox event, so both or neither
+            Order saved = transactionTemplate.execute(tx -> {
+                Order persisted = orderRepository.saveAndFlush(order);
+                OrderCreatedEvent event = OrderCreatedEvent.from(persisted);
+                outboxService.enqueue(KafkaTopics.ORDER_EVENTS, persisted.getId(),
+                        OrderCreatedEvent.TYPE, event.eventId(), event);
+                return persisted;
+            });
+
             log.info("Order {} created for user {} (product={}, qty={})",
                     saved.getOrderNumber(), saved.getUserId(),
                     saved.getProductCode(), saved.getQuantity());
             return new OrderPlacementResult(OrderResponse.from(saved), false);
 
         } catch (DataIntegrityViolationException e) {
-            // 3. Race: another request with the SAME key inserted first.
-            //    The UNIQUE constraint stopped us, so return the winner's order.
+            // (unchanged) same Idempotency-Key raced: return the winner's order
             log.info("Concurrent request with Idempotency-Key {} detected, returning existing order",
                     idempotencyKey);
             Order winner = orderRepository.findByIdempotencyKey(idempotencyKey)
