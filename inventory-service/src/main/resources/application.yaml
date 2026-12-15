@@ -57,3 +57,10 @@ inventory:
     strategy: ATOMIC          # used by the real Saga flow (Phase 7)
   dev-tools:
     enabled: true             # turns on /api/dev/** endpoints (local only)
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true      # register by IP, not by machine hostname

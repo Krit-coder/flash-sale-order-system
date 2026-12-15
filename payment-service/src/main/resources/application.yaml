@@ -55,3 +55,10 @@ payment:
     failure-rate: 0.3              # 20% of payments randomly fail (CARD_DECLINED)
     decline-above-amount: 100000   # anything above ₹1,00,000 always fails (AMOUNT_LIMIT_EXCEEDED)
     processing-delay-ms: 100       # pretend network call to the bank
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true      # register by IP, not by machine hostname
