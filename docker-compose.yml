@@ -65,5 +65,16 @@ services:
       kafka:
         condition: service_healthy                    # wait until Kafka is READY
 
+  redis:
+    image: redis:8-alpine
+    container_name: flashsale-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
 volumes:
   mysql-data:

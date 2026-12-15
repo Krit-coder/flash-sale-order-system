@@ -1,0 +1,106 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+
+          httpclient:
+            connect-timeout: 2000        # ms to open a connection to a service
+            response-timeout: 5s         # max wait for a service's answer
+
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins:
+                - "http://localhost:4200"     # Angular dev server (Phase 11)
+                allowed-methods: [GET, POST, OPTIONS]
+                allowed-headers:
+                - "*"
+                exposed-headers: [Location, Idempotent-Replayed, X-RateLimit-Remaining]
+
+          routes:
+            # 1) Placing an order: rate limited per user
+            - id: place-order
+              uri: lb://order-service
+              order: 0
+              predicates:
+                - Path=/api/orders
+                - Method=POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 1     # tokens added per second
+                    redis-rate-limiter.burstCapacity: 3     # bucket size
+                    redis-rate-limiter.requestedTokens: 1   # cost of one request
+                    key-resolver: "#{@userKeyResolver}"
+
+            # 2) Reading orders
+            - id: orders
+              uri: lb://order-service
+              order: 1
+              predicates:
+                - Path=/api/orders,/api/orders/**
+
+            # 3) Products: protected by a circuit breaker
+            - id: products
+              uri: lb://inventory-service
+              order: 1
+              predicates:
+                - Path=/api/products,/api/products/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: inventoryCircuit
+                    fallbackUri: forward:/fallback/inventory
+
+            # 4) Payments (read-only)
+            - id: payments
+              uri: lb://payment-service
+              order: 1
+              predicates:
+                - Path=/api/payments/**
+
+            # NOTE: /api/dev/** is deliberately NOT routed, so it's unreachable through the gateway
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      inventoryCircuit:
+        sliding-window-size: 10                  # judge the last 10 calls
+        minimum-number-of-calls: 5               # need at least 5 before deciding
+        failure-rate-threshold: 50               # ≥50% failures → OPEN
+        wait-duration-in-open-state: 10s         # stay OPEN for 10 s
+        permitted-number-of-calls-in-half-open-state: 2
+  timelimiter:
+    instances:
+      inventoryCircuit:
+        timeout-duration: 3s                     # a call slower than 3 s counts as a failure
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway,circuitbreakers
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      access: read-only        # turn on the gateway endpoint, GET only (no route changes via POST)
