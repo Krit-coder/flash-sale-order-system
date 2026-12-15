@@ -8,15 +8,13 @@ import org.springframework.kafka.config.TopicBuilder;
 @Configuration
 public class KafkaTopicConfig {
 
-    // the topic this service PRODUCES to
-    @Bean
-    public NewTopic inventoryEventsTopic() {
-        return TopicBuilder.name(KafkaTopics.INVENTORY_EVENTS).partitions(3).replicas(1).build();
+    private static NewTopic topic(String name) {
+        return TopicBuilder.name(name).partitions(3).replicas(1).build();
     }
 
-    // dead letters for order-events this service could not process
-    @Bean
-    public NewTopic orderEventsDltTopic() {
-        return TopicBuilder.name(KafkaTopics.ORDER_EVENTS_DLT).partitions(3).replicas(1).build();
-    }
+    @Bean NewTopic inventoryEventsTopic()  { return topic(KafkaTopics.INVENTORY_EVENTS); }   // produced
+    @Bean NewTopic orderEventsTopic()      { return topic(KafkaTopics.ORDER_EVENTS); }       // consumed
+    @Bean NewTopic paymentEventsTopic()    { return topic(KafkaTopics.PAYMENT_EVENTS); }     // consumed
+    @Bean NewTopic orderEventsDltTopic()   { return topic(KafkaTopics.ORDER_EVENTS_DLT); }
+    @Bean NewTopic paymentEventsDltTopic() { return topic(KafkaTopics.PAYMENT_EVENTS_DLT); }
 }

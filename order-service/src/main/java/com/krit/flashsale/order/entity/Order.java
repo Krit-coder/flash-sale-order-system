@@ -87,6 +87,19 @@ public class Order {
         this.status = OrderStatus.REJECTED;
     }
 
+    // PaymentCompleted
+    public void confirm() {
+        requireStatus(OrderStatus.AWAITING_PAYMENT);
+        this.status = OrderStatus.CONFIRMED;
+    }
+
+    // PaymentFailed: the order is cancelled; inventory releases the stock in parallel
+    public void cancel(String reason) {
+        requireStatus(OrderStatus.AWAITING_PAYMENT);
+        this.failureReason = reason;
+        this.status = OrderStatus.CANCELLED;
+    }
+
     private void requireStatus(OrderStatus expected) {
         if (this.status != expected) {
             throw new IllegalStateException(

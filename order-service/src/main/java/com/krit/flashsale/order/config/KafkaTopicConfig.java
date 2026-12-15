@@ -8,24 +8,13 @@ import org.springframework.kafka.config.TopicBuilder;
 @Configuration
 public class KafkaTopicConfig {
 
-    // Each service declares the topic it PRODUCES to
-    @Bean
-    public NewTopic orderEventsTopic() {
-        return TopicBuilder.name(KafkaTopics.ORDER_EVENTS)
-                .partitions(3)
-                .replicas(1)        // single local broker; 3 in production
-                .build();
+    private static NewTopic topic(String name) {
+        return TopicBuilder.name(name).partitions(3).replicas(1).build();
     }
 
-    // dead letters for inventory-events that THIS service could not process
-    @Bean
-    public NewTopic inventoryEventsDltTopic() {
-        return TopicBuilder.name(KafkaTopics.INVENTORY_EVENTS_DLT).partitions(3).replicas(1).build();
-    }
-
-    // the topic we CONSUME: declare it too, so startup order between services doesn't matter
-    @Bean
-    public NewTopic inventoryEventsTopic() {
-        return TopicBuilder.name(KafkaTopics.INVENTORY_EVENTS).partitions(3).replicas(1).build();
-    }
+    @Bean NewTopic orderEventsTopic()        { return topic(KafkaTopics.ORDER_EVENTS); }        // produced
+    @Bean NewTopic inventoryEventsTopic()    { return topic(KafkaTopics.INVENTORY_EVENTS); }    // consumed
+    @Bean NewTopic paymentEventsTopic()      { return topic(KafkaTopics.PAYMENT_EVENTS); }      // consumed
+    @Bean NewTopic inventoryEventsDltTopic() { return topic(KafkaTopics.INVENTORY_EVENTS_DLT); }
+    @Bean NewTopic paymentEventsDltTopic()   { return topic(KafkaTopics.PAYMENT_EVENTS_DLT); }
 }
