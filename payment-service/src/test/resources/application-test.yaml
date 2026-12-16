@@ -1,0 +1,3 @@
+eureka:
+  client:
+    enabled: false      # no discovery server in tests: don't try to register

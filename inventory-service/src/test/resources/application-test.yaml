@@ -1,0 +1,7 @@
+eureka:
+  client:
+    enabled: false      # no discovery server in tests: don't try to register
+
+inventory:
+  dev-tools:
+    enabled: false      # stress-test endpoints not needed here
