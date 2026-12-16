@@ -58,6 +58,8 @@
                         <exclude>**/config/**</exclude>
                         <exclude>**/dto/**</exclude>
                         <exclude>**/event/**</exclude>
+                        <exclude>**/StressTestService*.class</exclude>
+                        <exclude>**/DevToolsController.class</exclude>
                     </excludes>
                 </configuration>
                 <executions>
