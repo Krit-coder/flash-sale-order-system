@@ -117,12 +117,15 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public Map<OrderStatus, Long> getStatusCounts() {
+    public Map<OrderStatus, Long> getStatusCounts(String productCode) {
         Map<OrderStatus, Long> counts = new EnumMap<>(OrderStatus.class);
         for (OrderStatus status : OrderStatus.values()) {
-            counts.put(status, 0L);                      // every status present, even if 0
+            counts.put(status, 0L);
         }
-        orderRepository.countByStatus().forEach(c -> counts.put(c.getStatus(), c.getTotal()));
+        List<OrderRepository.StatusCount> rows = (productCode == null)
+                ? orderRepository.countByStatus()
+                : orderRepository.countByStatusForProduct(productCode);
+        rows.forEach(c -> counts.put(c.getStatus(), c.getTotal()));
         return counts;
     }
 }

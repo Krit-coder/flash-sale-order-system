@@ -17,4 +17,10 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
     @Modifying(clearAutomatically = true)
     @Query("UPDATE OutboxEvent e SET e.publishedAt = LOCAL DATETIME WHERE e.id = :id")
     int markPublished(@Param("id") Long id);
+
+    // one UPDATE + one commit for a whole batch of published events
+    @Transactional
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE OutboxEvent e SET e.publishedAt = LOCAL DATETIME WHERE e.id IN :ids")
+    int markPublished(@Param("ids") List<Long> ids);
 }

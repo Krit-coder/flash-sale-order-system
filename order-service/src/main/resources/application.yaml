@@ -13,6 +13,8 @@ spring:
     url: jdbc:mysql://localhost:3307/order_db
     username: ${DB_USERNAME:flashsale}
     password: ${DB_PASSWORD:flashsale_dev_pass}
+    hikari:
+      maximum-pool-size: 20   # default 10: fewer connections than consumer threads would be the next bottleneck
 
   jpa:
     open-in-view: false
@@ -41,7 +43,7 @@ spring:
       auto-offset-reset: earliest
     listener:
       ack-mode: record
-      concurrency: 3
+      concurrency: 12
 
 outbox:
   poll-interval-ms: 200

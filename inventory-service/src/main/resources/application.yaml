@@ -38,7 +38,7 @@ spring:
       auto-offset-reset: earliest
     listener:
       ack-mode: record
-      concurrency: 3
+      concurrency: 12
 
 management:
   endpoints:

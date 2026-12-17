@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -33,7 +34,7 @@ public class OrderDashboardController {
     }
 
     @GetMapping("/stats")
-    public Map<OrderStatus, Long> stats() {
-        return orderService.getStatusCounts();
+    public Map<OrderStatus, Long> stats(@RequestParam(required = false) String productCode) {
+        return orderService.getStatusCounts(productCode);
     }
 }

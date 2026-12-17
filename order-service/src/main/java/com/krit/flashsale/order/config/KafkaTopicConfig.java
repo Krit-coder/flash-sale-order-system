@@ -9,7 +9,7 @@ import org.springframework.kafka.config.TopicBuilder;
 public class KafkaTopicConfig {
 
     private static NewTopic topic(String name) {
-        return TopicBuilder.name(name).partitions(3).replicas(1).build();
+        return TopicBuilder.name(name).partitions(12).replicas(1).build();
     }
 
     @Bean NewTopic orderEventsTopic()        { return topic(KafkaTopics.ORDER_EVENTS); }        // produced
