@@ -1,15 +1,121 @@
-<h1>Wiring check</h1>
+@if (product(); as p) {
+  <section class="layout">
 
-<h3>Products (REST through the proxy)</h3>
-@for (p of products(); track p.productCode) {
-  <p>{{ p.name }}: {{ p.price | currency: 'INR' }}, {{ p.availableQty }} available</p>
-} @empty {
-  <p>No products loaded. Is the gateway running?</p>
-}
+    <!-- ===== left: product + buy ===== -->
+    <article class="card product">
+      @if (products().length > 1) {
+        <div class="picker">
+          @for (item of products(); track item.productCode) {
+            <button type="button"
+                    [class.selected]="item.productCode === p.productCode"
+                    (click)="selectedCode.set(item.productCode)">
+              {{ item.name }}
+            </button>
+          }
+        </div>
+      }
 
-<h3>Live stream (SSE)</h3>
-@if (lastEvent(); as order) {
-  <p>{{ order.orderNumber }} → <strong>{{ order.status }}</strong></p>
+      <span class="tag" [class.out]="soldOut()">{{ soldOut() ? 'Sold out' : 'Flash sale live' }}</span>
+      <h1>{{ p.name }}</h1>
+      <p class="price">{{ p.price | currency: 'INR' }}</p>
+
+      <div class="stock">
+        <div>
+          <strong [class.low]="p.availableQty <= 10">{{ p.availableQty }}</strong>
+          <span>available</span>
+        </div>
+        <div>
+          <strong>{{ p.reservedQty }}</strong>
+          <span>in checkout</span>
+        </div>
+      </div>
+
+      <div class="form">
+        <label>
+          Buyer (user id)
+          <input type="number" min="1" [value]="userId()" (input)="setUserId($event)" />
+        </label>
+        <label>
+          Quantity
+          <div class="stepper">
+            <button type="button" (click)="changeQuantity(-1)" [disabled]="quantity() <= 1">−</button>
+            <span>{{ quantity() }}</span>
+            <button type="button" (click)="changeQuantity(1)" [disabled]="quantity() >= 5">+</button>
+          </div>
+        </label>
+      </div>
+
+      <p class="total">
+        Total <strong>{{ total() | currency: 'INR' }}</strong>
+        @if (overLimit()) {
+          <small>Above ₹1,00,000: the payment will be declined and the stock released</small>
+        }
+      </p>
+
+      <button class="buy" type="button" (click)="buy()" [disabled]="submitting() || soldOut()">
+        {{ submitting() ? 'Placing order…' : 'Buy now' }}
+      </button>
+      <button class="ghost" type="button" (click)="resendSameKey()" [disabled]="submitting() || !lastKey()">
+        Resend with the same Idempotency-Key
+      </button>
+
+      @if (error(); as message) {
+        <p class="error">{{ message }}</p>
+      }
+    </article>
+
+    <!-- ===== right: tracker + history ===== -->
+    <section class="side">
+      @if (current(); as t) {
+        <article class="card tracker">
+          <header>
+            <div>
+              <h2>{{ t.order.orderNumber }}</h2>
+              <small>Idempotency-Key {{ t.key.slice(0, 8) }}…</small>
+            </div>
+            @if (t.replayed) {
+              <span class="tag replay">Replayed</span>
+            }
+          </header>
+
+          <ol class="steps">
+            @for (step of steps; track step; let i = $index) {
+              <li [attr.data-state]="stepState(t.order, i)">{{ step }}</li>
+            }
+          </ol>
+
+          <p class="result">
+            <span class="pill" [attr.data-status]="t.order.status">{{ t.order.status }}</span>
+            @if (t.order.failureReason) {
+              <span class="reason">{{ t.order.failureReason }}</span>
+            }
+            @if (t.finishedMs !== undefined) {
+              <span class="timing">in {{ t.finishedMs }} ms</span>
+            }
+          </p>
+        </article>
+      } @else {
+        <article class="card tracker empty">
+          <p>Press <strong>Buy now</strong> and watch the order move through the Saga live.</p>
+        </article>
+      }
+
+      <article class="card">
+        <h3>Your orders this session</h3>
+        @for (t of myOrders(); track t.order.id) {
+          <div class="row">
+            <span class="mono">{{ t.order.orderNumber }}</span>
+            <span>× {{ t.order.quantity }}</span>
+            <span class="pill" [attr.data-status]="t.order.status">{{ t.order.status }}</span>
+          </div>
+        } @empty {
+          <p class="muted">No orders yet.</p>
+        }
+      </article>
+    </section>
+  </section>
+} @else if (loadError(); as message) {
+  <p class="error">{{ message }}</p>
 } @else {
-  <p>Waiting for an order event…</p>
+  <p class="muted">Loading the sale…</p>
 }
