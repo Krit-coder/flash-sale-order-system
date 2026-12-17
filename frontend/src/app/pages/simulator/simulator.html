@@ -1,1 +1,100 @@
-<p>simulator works!</p>
+<header class="page-head">
+  <h1>Load simulator</h1>
+  <p class="muted">Many buyers, little stock. Watch the system sell exactly what it has.</p>
+</header>
+
+<section class="layout">
+  <!-- ===== config ===== -->
+  <article class="card config">
+    <h2>Flash drop</h2>
+
+    <label>
+      Stock (units)
+      <input type="number" min="1" max="1000" [value]="stock()" [disabled]="running()"
+             (change)="setNumber('stock', $event, 1, 1000)" />
+    </label>
+    <label>
+      Buyers
+      <input type="number" min="1" max="2000" [value]="buyers()" [disabled]="running()"
+             (change)="setNumber('buyers', $event, 1, 2000)" />
+    </label>
+    <label>
+      Price (₹)
+      <input type="number" min="1" max="200000" [value]="price()" [disabled]="running()"
+             (change)="setNumber('price', $event, 1, 200000)" />
+    </label>
+    @if (price() > 100000) {
+      <p class="hint warn">Above ₹1,00,000 every payment fails, so expect 0 sold and all stock returned.</p>
+    }
+
+    <label class="check">
+      <input type="checkbox" [checked]="sameUser()" [disabled]="running()" (change)="toggleSameUser($event)" />
+      All buyers use the same user id (shows the rate limiter)
+    </label>
+
+    <button class="run" type="button" (click)="run()" [disabled]="running()">
+      {{ running() ? 'Running…' : '▶ Run flash sale' }}
+    </button>
+
+    @if (productCode(); as code) {
+      <p class="hint">Product <span class="mono">{{ code }}</span>. Open the Live dashboard in another window to watch.</p>
+    }
+  </article>
+
+  <!-- ===== live progress + verdict ===== -->
+  <section class="side">
+    <article class="card">
+      <header class="card-head">
+        <h2>Progress</h2>
+        <span class="phase" [attr.data-phase]="phase()">{{ phase() }}</span>
+      </header>
+
+      <div class="bar-label"><span>Requests sent</span><span>{{ sent() }} / {{ buyers() }}</span></div>
+      <div class="bar"><div [style.width.%]="sentPct()"></div></div>
+
+      <div class="bar-label"><span>Orders finished</span><span>{{ settled() }} / {{ accepted() }}</span></div>
+      <div class="bar"><div class="ok" [style.width.%]="settledPct()"></div></div>
+
+      <div class="counters">
+        <div><strong>{{ accepted() | number }}</strong><span>accepted (202)</span></div>
+        <div><strong class="warn">{{ throttled() | number }}</strong><span>rate-limited (429)</span></div>
+        <div><strong class="bad">{{ httpFailed() | number }}</strong><span>other HTTP errors</span></div>
+        <div><strong class="ok">{{ confirmed() | number }}</strong><span>confirmed</span></div>
+        <div><strong class="bad">{{ cancelled() | number }}</strong><span>cancelled · compensated</span></div>
+        <div><strong class="warn">{{ rejected() | number }}</strong><span>rejected · sold out</span></div>
+      </div>
+
+      <p class="muted elapsed">Elapsed {{ elapsedMs() / 1000 | number: '1.1-1' }} s</p>
+    </article>
+
+    @if (verdict(); as v) {
+      <article class="card verdict" [class.pass]="v.consistent && v.oversold === 0" [class.fail]="!v.consistent || v.oversold > 0">
+        @if (v.consistent && v.oversold === 0) {
+          <h2>✅ {{ v.sold }} sold · 0 oversold</h2>
+        } @else {
+          <h2>❌ Inconsistent: {{ v.oversold }} oversold</h2>
+        }
+        <p class="equation">
+          {{ v.sold }} sold + {{ v.available }} available + {{ v.reserved }} reserved
+          = <strong>{{ v.sold + v.available + v.reserved }}</strong>
+          (starting stock {{ v.initial }})
+        </p>
+        @if (v.sold < v.initial && v.available > 0) {
+          @if (price() > 100000) {
+            <p class="muted">Every payment was declined (price above ₹1,00,000), so all reserved units were released back. Compensation returned the full stock.</p>
+          } @else {
+            <p class="muted">Some payments failed (30% simulated), so those units were released back after the other buyers had already been rejected as sold out.</p>
+          }
+        }
+        @if (v.unfinished > 0) {
+          <p class="warn">{{ v.unfinished }} accepted orders had not finished after 60 s.</p>
+        }
+        <p class="muted">Checked against the server in {{ elapsedMs() / 1000 | number: '1.1-1' }} s.</p>
+      </article>
+    }
+
+    @if (error(); as message) {
+      <p class="error">{{ message }}</p>
+    }
+  </section>
+</section>

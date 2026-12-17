@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { auditTime, catchError, EMPTY, filter, finalize, switchMap } from 'rxjs';
+import {auditTime, catchError, EMPTY, filter, finalize, interval, switchMap} from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { OrderStreamService } from '../../core/order-stream.service';
 import { Order, PlaceOrderRequest, Product } from '../../core/models';
@@ -60,6 +60,7 @@ export class Sale {
   constructor() {
     this.api.getProducts().subscribe({
       next: list => {
+        list = list.filter(p => !p.productCode.startsWith('SIM-'));
         this.products.set(list);
         const firstInStock = list.find(p => p.availableQty > 0) ?? list[0];
         this.selectedCode.set(firstInStock?.productCode ?? null);
@@ -82,6 +83,14 @@ export class Sale {
       )
       .subscribe(fresh =>
         this.products.update(list => list.map(p => (p.productCode === fresh.productCode ? fresh : p))));
+
+    // 3) safety net: refresh stock every 10 s even if a live-triggered refresh failed
+    interval(10_000)
+      .pipe(
+        switchMap(() => this.api.getProducts().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(),
+      )
+      .subscribe(list => this.products.set(list.filter(p => !p.productCode.startsWith('SIM-'))));
   }
 
   // ---- UI actions ----

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { Order, OrderStats, PlaceOrderRequest, PlaceOrderResult, Product } from './models';
+import {CreateProductRequest, Order, OrderStats, PlaceOrderRequest, PlaceOrderResult, Product} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -40,5 +40,9 @@ export class ApiService {
         order: res.body!,
         replayed: res.headers.get('Idempotent-Replayed') === 'true',
       })));
+  }
+
+  createProduct(request: CreateProductRequest): Observable<Product> {
+    return this.http.post<Product>('/api/products', request);
   }
 }

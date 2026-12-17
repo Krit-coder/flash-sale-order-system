@@ -38,3 +38,11 @@ export interface PlaceOrderResult {
   order: Order;
   replayed: boolean;             // from the Idempotent-Replayed header
 }
+
+// = inventory CreateProductRequest
+export interface CreateProductRequest {
+  productCode: string;
+  name: string;
+  price: number;
+  initialStock: number;
+}
