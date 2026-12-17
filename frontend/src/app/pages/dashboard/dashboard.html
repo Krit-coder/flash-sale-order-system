@@ -1,1 +1,110 @@
-<p>dashboard works!</p>
+<header class="page-head">
+  <h1>Live dashboard</h1>
+  <p class="muted">Every number here updates from the server as orders move through the Saga.</p>
+</header>
+
+<!-- ===== KPI tiles ===== -->
+<section class="tiles">
+  <div class="tile">
+    <span>Total orders</span>
+    <strong>{{ total() | number }}</strong>
+  </div>
+  <div class="tile">
+    <span>In progress</span>
+    <strong class="accent">{{ inProgress() | number }}</strong>
+  </div>
+  <div class="tile">
+    <span>Confirmed</span>
+    <strong class="ok">{{ stats().CONFIRMED | number }}</strong>
+  </div>
+  <div class="tile">
+    <span>Cancelled · compensated</span>
+    <strong class="bad">{{ stats().CANCELLED | number }}</strong>
+  </div>
+  <div class="tile">
+    <span>Rejected · sold out</span>
+    <strong class="warn">{{ stats().REJECTED | number }}</strong>
+  </div>
+  <div class="tile">
+    <span>Success rate</span>
+    @let rate = successRate();
+    <strong>
+      @if (rate !== null) { {{ rate | number: '1.0-1' }}% } @else { – }
+    </strong>
+  </div>
+</section>
+
+<section class="grid">
+  <!-- ===== live feed ===== -->
+  <article class="card feed">
+    <header class="card-head">
+      <h2>Live order feed</h2>
+      <span class="muted">last {{ feed().length }} orders</span>
+    </header>
+
+    <div class="row head">
+      <span>Order</span><span>Buyer</span><span>Qty</span><span>Amount</span><span>Status</span><span>Time</span>
+    </div>
+
+    @for (row of feed(); track row.key) {
+      <div class="row flash">
+        <span class="mono">{{ row.order.orderNumber }}</span>
+        <span>#{{ row.order.userId }}</span>
+        <span>{{ row.order.quantity }}</span>
+        <span>
+          @if (row.order.totalAmount !== null) {
+            {{ row.order.totalAmount | currency: 'INR' : 'symbol' : '1.0-0' }}
+          } @else { – }
+        </span>
+        <span class="status">
+          <span class="pill" [attr.data-status]="row.order.status">{{ row.order.status }}</span>
+          @if (row.order.failureReason) {
+            <small class="reason" [title]="row.order.failureReason">{{ row.order.failureReason }}</small>
+          }
+        </span>
+        <span class="muted">{{ row.order.createdAt | date: 'd MMM HH:mm:ss' }}</span>
+      </div>
+    } @empty {
+      <p class="muted">No orders yet. Place one on the Sale page or run the simulator.</p>
+    }
+  </article>
+
+  <div class="side">
+    <!-- ===== throughput ===== -->
+    <article class="card">
+      <header class="card-head">
+        <h2>Saga events / second</h2>
+        <strong class="big">{{ eventsPerSecond() }}</strong>
+      </header>
+      <svg class="chart" viewBox="0 0 600 100" preserveAspectRatio="none" aria-label="Events per second, last 60 seconds">
+        @for (value of buckets(); track $index) {
+          <rect [attr.x]="$index * 10 + 1"
+                [attr.y]="100 - barHeight(value)"
+                width="8"
+                [attr.height]="barHeight(value)"
+                rx="1.5" />
+        }
+      </svg>
+      <p class="muted small">Last 60 seconds · peak {{ peak() }}/s</p>
+    </article>
+
+    <!-- ===== stock ===== -->
+    <article class="card">
+      <header class="card-head"><h2>Stock</h2></header>
+      @for (p of products(); track p.productCode) {
+        <div class="stock-row">
+          <div>
+            <strong>{{ p.name }}</strong>
+            <small class="muted">{{ p.productCode }}</small>
+          </div>
+          <div class="nums">
+            <span [class.low]="p.availableQty <= 10">{{ p.availableQty | number }} left</span>
+            <small class="muted">{{ p.reservedQty }} in checkout</small>
+          </div>
+        </div>
+      } @empty {
+        <p class="muted">No products.</p>
+      }
+    </article>
+  </div>
+</section>

@@ -1,0 +1,122 @@
+.page-head {
+  margin-bottom: 1.5rem;
+  h1 { margin: 0 0 0.25rem; }
+  p { margin: 0; }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (max-width: 1000px) {
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+
+  span { color: var(--muted); font-size: 0.8rem; }
+  strong { font-size: 1.75rem; font-variant-numeric: tabular-nums; }
+}
+
+.accent { color: var(--accent); }
+.ok { color: var(--ok); }
+.bad { color: var(--bad); }
+.warn { color: var(--warn); }
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+.side { display: grid; gap: 1.5rem; }
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.75rem;
+
+  h2 { margin: 0; font-size: 1rem; }
+  .big { font-size: 1.5rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1.7fr 0.6fr 0.4fr 0.9fr 1.5fr 0.7fr;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.55rem 0.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+
+  &.head {
+    border-top: none;
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.flash { animation: flash 1.2s ease-out; }
+
+@keyframes flash {
+  from { background: rgba(108, 140, 255, 0.18); }
+  to   { background: transparent; }
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.reason {
+  color: var(--bad);
+  font-size: 0.7rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; }
+
+.chart {
+  width: 100%;
+  height: 90px;
+  display: block;
+
+  rect { fill: var(--accent); }
+}
+
+.small { font-size: 0.8rem; margin: 0.5rem 0 0; }
+
+.stock-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+
+  div { display: grid; gap: 0.15rem; }
+  .nums { text-align: right; }
+  .low { color: var(--warn); font-weight: 600; }
+}
+
+.muted { color: var(--muted); }
