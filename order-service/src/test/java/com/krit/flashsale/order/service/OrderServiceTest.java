@@ -18,6 +18,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.TransactionStatus;
@@ -46,6 +47,7 @@ class OrderServiceTest{
     @Mock OrderRepository orderRepository;
     @Mock TransactionTemplate transactionTemplate;
     @Mock OutboxService outboxService;
+    @Mock ApplicationEventPublisher eventPublisher;
 
     @InjectMocks OrderService orderService;
 

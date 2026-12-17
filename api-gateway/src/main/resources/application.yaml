@@ -45,6 +45,14 @@ spring:
                     redis-rate-limiter.requestedTokens: 1   # cost of one request
                     key-resolver: "#{@userKeyResolver}"
 
+            # 1b) Live order stream (SSE): stays open, so no response timeout
+            - id: order-stream
+              uri: lb://order-service
+              order: 0
+              predicates:
+                - Path=/api/orders/stream
+              metadata:
+                response-timeout: -1
             # 2) Reading orders
             - id: orders
               uri: lb://order-service

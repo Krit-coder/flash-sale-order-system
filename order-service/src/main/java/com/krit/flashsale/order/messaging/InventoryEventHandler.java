@@ -1,12 +1,15 @@
 package com.krit.flashsale.order.messaging;
 
+import com.krit.flashsale.order.dto.OrderResponse;
 import com.krit.flashsale.order.entity.Order;
 import com.krit.flashsale.order.entity.OrderStatus;
 import com.krit.flashsale.order.event.StockReservationFailedEvent;
 import com.krit.flashsale.order.event.StockReservedEvent;
+import com.krit.flashsale.order.live.OrderChanged;
 import com.krit.flashsale.order.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +20,7 @@ public class InventoryEventHandler {
 
     private final Inbox inbox;
     private final OrderRepository orderRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void handleStockReserved(StockReservedEvent event) {
@@ -30,6 +34,7 @@ public class InventoryEventHandler {
             return;
         }
         order.markStockReserved(event.unitPrice(), event.totalAmount());   // dirty checking saves it
+        eventPublisher.publishEvent(new OrderChanged(OrderResponse.from(order)));
         log.info("Order {} → AWAITING_PAYMENT (total {})", order.getOrderNumber(), event.totalAmount());
     }
 
@@ -45,6 +50,7 @@ public class InventoryEventHandler {
             return;
         }
         order.reject(event.reason());
+        eventPublisher.publishEvent(new OrderChanged(OrderResponse.from(order)));
         log.info("Order {} → REJECTED ({})", order.getOrderNumber(), event.reason());
     }
 

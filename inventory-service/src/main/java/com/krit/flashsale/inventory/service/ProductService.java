@@ -8,8 +8,11 @@ import com.krit.flashsale.inventory.exception.ProductNotFoundException;
 import com.krit.flashsale.inventory.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Slf4j
 @Service
@@ -52,5 +55,13 @@ public class ProductService {
         log.info("Product {} restocked by {}, available now {}",
                 productCode, quantity, product.getAvailableQty());
         return ProductResponse.from(product);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductResponse> getAllProducts() {
+        return productRepository.findAll(Sort.by("productCode"))
+                .stream()
+                .map(ProductResponse::from)
+                .toList();
     }
 }

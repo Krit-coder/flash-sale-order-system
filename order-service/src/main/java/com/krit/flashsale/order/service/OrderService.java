@@ -4,14 +4,17 @@ import com.krit.flashsale.order.dto.CreateOrderRequest;
 import com.krit.flashsale.order.dto.OrderPlacementResult;
 import com.krit.flashsale.order.dto.OrderResponse;
 import com.krit.flashsale.order.entity.Order;
+import com.krit.flashsale.order.entity.OrderStatus;
 import com.krit.flashsale.order.exception.IdempotencyKeyConflictException;
 import com.krit.flashsale.order.exception.OrderNotFoundException;
+import com.krit.flashsale.order.live.OrderChanged;
 import com.krit.flashsale.order.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.krit.flashsale.order.config.KafkaTopics;
 import com.krit.flashsale.order.event.OrderCreatedEvent;
@@ -20,9 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -34,6 +35,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final TransactionTemplate transactionTemplate;
     private final OutboxService outboxService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public OrderPlacementResult placeOrder(CreateOrderRequest request, String idempotencyKey) {
 
@@ -59,6 +61,7 @@ public class OrderService {
                 OrderCreatedEvent event = OrderCreatedEvent.from(persisted);
                 outboxService.enqueue(KafkaTopics.ORDER_EVENTS, persisted.getId(),
                         OrderCreatedEvent.TYPE, event.eventId(), event);
+                eventPublisher.publishEvent(new OrderChanged(OrderResponse.from(persisted)));
                 return persisted;
             });
 
@@ -106,5 +109,20 @@ public class OrderService {
                 .substring(0, 8)
                 .toUpperCase();
         return "FS-" + LocalDate.now().format(ORDER_DATE) + "-" + suffix;
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getRecentOrders() {
+        return orderRepository.findTop50ByOrderByIdDesc().stream().map(OrderResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<OrderStatus, Long> getStatusCounts() {
+        Map<OrderStatus, Long> counts = new EnumMap<>(OrderStatus.class);
+        for (OrderStatus status : OrderStatus.values()) {
+            counts.put(status, 0L);                      // every status present, even if 0
+        }
+        orderRepository.countByStatus().forEach(c -> counts.put(c.getStatus(), c.getTotal()));
+        return counts;
     }
 }

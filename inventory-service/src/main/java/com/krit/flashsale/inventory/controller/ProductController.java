@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/products")
@@ -35,5 +36,10 @@ public class ProductController {
     public ProductResponse restock(@PathVariable String productCode,
                                    @Valid @RequestBody RestockRequest request) {
         return productService.restock(productCode, request.quantity());
+    }
+
+    @GetMapping
+    public List<ProductResponse> getAllProducts() {
+        return productService.getAllProducts();
     }
 }
