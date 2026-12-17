@@ -1,5 +1,20 @@
 name: flashsale
 
+# ---------- shared settings for the Spring Boot containers ----------
+x-spring-env: &spring-env
+  DB_USERNAME: ${MYSQL_USER}                                  # from .env, never baked into images
+  DB_PASSWORD: ${MYSQL_PASSWORD}
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092                 # container-to-container listener
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+
+x-service-deps: &service-deps
+  mysql:
+    condition: service_healthy
+  kafka:
+    condition: service_healthy
+  discovery-server:
+    condition: service_started
+
 services:
 
   mysql:
@@ -75,6 +90,96 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+
+  # =====================================================================
+  # Application containers: only with  docker compose --profile app ...
+  # (plain "docker compose up -d" still starts just the infrastructure)
+  # =====================================================================
+
+  discovery-server:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: discovery-server
+    image: flashsale/discovery-server
+    container_name: flashsale-discovery
+    ports:
+      - "8761:8761"                                 # Eureka dashboard
+    mem_limit: 512m
+
+  order-service:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: order-service
+    image: flashsale/order-service
+    container_name: flashsale-order
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/order_db
+    depends_on: *service-deps
+    mem_limit: 768m                                 # no ports: reachable only through the gateway
+
+  inventory-service:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: inventory-service
+    image: flashsale/inventory-service
+    container_name: flashsale-inventory
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/inventory_db
+      INVENTORY_DEVTOOLS_ENABLED: "false"           # no /api/dev endpoints in this setup
+    depends_on: *service-deps
+    mem_limit: 768m
+
+  payment-service:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: payment-service
+    image: flashsale/payment-service
+    container_name: flashsale-payment
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/payment_db
+    depends_on: *service-deps
+    mem_limit: 768m
+
+  api-gateway:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: api-gateway
+    image: flashsale/api-gateway
+    container_name: flashsale-gateway
+    ports:
+      - "8080:8080"                                 # the one public API entry point
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      redis:
+        condition: service_healthy
+      discovery-server:
+        condition: service_started
+    mem_limit: 512m
+
+  frontend:
+    profiles: [app]
+    build: ./frontend
+    image: flashsale/frontend
+    container_name: flashsale-frontend
+    ports:
+      - "3000:80"                                   # http://localhost:3000
+    depends_on:
+      - api-gateway
 
 volumes:
   mysql-data:

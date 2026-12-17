@@ -1,0 +1,10 @@
+# Keep the Spring Boot build context small: only Maven + Java sources are needed
+**/target
+**/*.iml
+.idea
+.git
+.env
+frontend
+load-tests
+postman
+docker

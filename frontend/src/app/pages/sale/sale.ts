@@ -19,6 +19,9 @@ interface TrackedOrder {
 
 const PAYMENT_LIMIT = 100_000;
 
+// products created by the load simulator (SIM-) and k6 (K6-) are hidden on the sale page
+const isTestProduct = (code: string) => code.startsWith('SIM-') || code.startsWith('K6-');
+
 @Component({
   selector: 'app-sale',
   imports: [CurrencyPipe],
@@ -60,7 +63,7 @@ export class Sale {
   constructor() {
     this.api.getProducts().subscribe({
       next: list => {
-        list = list.filter(p => !p.productCode.startsWith('SIM-'));
+        list = list.filter(p => !isTestProduct(p.productCode));
         this.products.set(list);
         const firstInStock = list.find(p => p.availableQty > 0) ?? list[0];
         this.selectedCode.set(firstInStock?.productCode ?? null);
@@ -90,7 +93,7 @@ export class Sale {
         switchMap(() => this.api.getProducts().pipe(catchError(() => EMPTY))),
         takeUntilDestroyed(),
       )
-      .subscribe(list => this.products.set(list.filter(p => !p.productCode.startsWith('SIM-'))));
+      .subscribe(list => this.products.set(list.filter(p => !isTestProduct(p.productCode))));
   }
 
   // ---- UI actions ----
