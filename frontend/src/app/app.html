@@ -1,0 +1,17 @@
+<header class="topbar">
+  <a class="brand" routerLink="/sale">⚡ FlashSale</a>
+
+  <nav>
+    <a routerLink="/sale" routerLinkActive="active">Sale</a>
+    <a routerLink="/dashboard" routerLinkActive="active">Live dashboard</a>
+    <a routerLink="/simulator" routerLinkActive="active">Load simulator</a>
+  </nav>
+
+  <span class="live" [class.on]="stream.connected()">
+    {{ stream.connected() ? 'Live' : 'Reconnecting…' }}
+  </span>
+</header>
+
+<main>
+  <router-outlet />
+</main>

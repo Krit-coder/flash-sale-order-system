@@ -1,0 +1,48 @@
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 0.9rem 2rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  gap: 0.25rem;
+  flex: 1;
+
+  a {
+    padding: 0.45rem 0.9rem;
+    border-radius: 8px;
+    color: var(--muted);
+    text-decoration: none;
+
+    &:hover { background: var(--hover); }
+    &.active { background: var(--hover); color: var(--text); font-weight: 600; }
+  }
+}
+
+.live {
+  font-size: 0.85rem;
+  color: var(--warn);
+
+  &::before { content: '●'; margin-right: 0.35rem; }
+  &.on { color: var(--ok); }
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}

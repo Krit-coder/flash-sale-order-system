@@ -1,0 +1,15 @@
+<h1>Wiring check</h1>
+
+<h3>Products (REST through the proxy)</h3>
+@for (p of products(); track p.productCode) {
+  <p>{{ p.name }}: {{ p.price | currency: 'INR' }}, {{ p.availableQty }} available</p>
+} @empty {
+  <p>No products loaded. Is the gateway running?</p>
+}
+
+<h3>Live stream (SSE)</h3>
+@if (lastEvent(); as order) {
+  <p>{{ order.orderNumber }} → <strong>{{ order.status }}</strong></p>
+} @else {
+  <p>Waiting for an order event…</p>
+}
