@@ -4,11 +4,32 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 3
+    ignore:
+      # major framework upgrades are done deliberately, by hand
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # Spring Boot + Spring Cloud move together, so update them in ONE PR
+      spring:
+        patterns: ["org.springframework*"]
+
   - package-ecosystem: npm
     directory: /frontend
     schedule:
       interval: weekly
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*", "typescript"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]          # all action updates in ONE PR
