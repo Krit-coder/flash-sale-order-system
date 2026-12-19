@@ -1,0 +1,55 @@
+# Production overrides, used ON TOP of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile app up -d --build
+# Only Caddy is reachable from outside (80/443); everything else stays on the internal Docker network.
+
+x-restart: &restart
+  restart: unless-stopped                     # come back after a crash or a VM reboot
+
+services:
+  mysql:
+    <<: *restart
+    ports: !reset []                          # database NOT reachable from the internet
+  kafka:
+    <<: *restart
+    ports: !reset []
+  redis:
+    <<: *restart
+    ports: !reset []
+  kafka-ui:
+    profiles: !override [tools]               # no login → never started in production
+  discovery-server:
+    <<: *restart
+    ports: !reset []
+  order-service:
+    <<: *restart
+  inventory-service:
+    <<: *restart
+  payment-service:
+    <<: *restart
+  api-gateway:
+    <<: *restart
+    ports: !reset []                          # reached only via Nginx, not directly
+  frontend:
+    <<: *restart
+    ports: !reset []                          # reached only via Caddy
+
+  caddy:
+    profiles: [app]
+    image: caddy:2
+    container_name: flashsale-caddy
+    <<: *restart
+    ports:
+      - "80:80"                               # HTTP → Caddy redirects to HTTPS
+      - "443:443"                             # HTTPS, the only public entry point
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data                      # certificates survive restarts
+      - caddy-config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  caddy-data:
+  caddy-config:

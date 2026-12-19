@@ -22,9 +22,8 @@ spring:
           globalcors:
             cors-configurations:
               '[/**]':
-                allowed-origins:
-                - "http://localhost:4200"     # Angular dev server (Phase 11)
-                - "http://localhost:3000"     # Angular in Docker, served by Nginx (Phase 13)
+                # comma-separated list; default = local dev (Angular dev server + Docker Nginx)
+                allowed-origins: "${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:3000}"
                 allowed-methods: [GET, POST, OPTIONS]
                 allowed-headers:
                 - "*"
