@@ -8,7 +8,10 @@ updates:
     ignore:
       # major framework upgrades are done deliberately, by hand
       - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+        update-types: [ "version-update:semver-major" ]
+      # Spring Boot minor upgrades need a matching Spring Cloud release train: upgrade both by hand
+      - dependency-name: "org.springframework.boot:*"
+        update-types: [ "version-update:semver-minor" ]
     groups:
       # Spring Boot + Spring Cloud move together, so update them in ONE PR
       spring:
