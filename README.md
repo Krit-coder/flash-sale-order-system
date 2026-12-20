@@ -6,7 +6,9 @@ An event-driven microservices system that sells limited stock to a sudden crowd 
 **without overselling**, using a choreographed Saga over Kafka, the transactional outbox
 pattern, and idempotent consumers.
 
-> **Live demo:** _coming soon_ · **Demo GIF:** _coming soon_
+> **Live demo:** _coming soon_
+
+![Flash sale demo: 200 buyers, 10 units, live dashboard, 0 oversold](docs/demo.gif)
 
 ## Highlights
 - **0 oversold** in every test: 200 concurrent buyers for 10 units → exactly 10 sold
